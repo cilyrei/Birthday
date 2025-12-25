@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For Edisa | 20</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --primary: #ff3366;
+            --gold: #d4af37;
+            --glass: rgba(255, 255, 255, 0.08);
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background: #050505;
+            color: white;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Animated Nebula Background */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* Initial Screen */
+        #intro-overlay {
+            position: fixed;
+            z-index: 100;
+            text-align: center;
+            cursor: pointer;
+            transition: opacity 1.5s ease;
+        }
+
+        .pulse-button {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: white;
+            border: none;
+            font-weight: bold;
+            letter-spacing: 2px;
+            box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7);
+            animation: pulse 2s infinite;
+            cursor: pointer;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 30px rgba(255, 255, 255, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+        }
+
+        /* Main Content */
+        #main-stage {
+            position: relative;
+            z-index: 10;
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 2s cubic-bezier(0.19, 1, 0.22, 1);
+            text-align: center;
+            display: none;
+        }
+
+        .glass-card {
+            background: var(--glass);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 40px;
+            padding: 60px 40px;
+            max-width: 600px;
+            box-shadow: 0 40px 100px rgba(0,0,0,0.8);
+        }
+
+        .edisa-name {
+            font-size: 5rem;
+            margin: 0;
+            font-weight: 800;
+            background: linear-gradient(to bottom, #fff 30%, #ff3366);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -2px;
+        }
+
+        .number-20 {
+            font-size: 10rem;
+            font-weight: 900;
+            margin: -20px 0;
+            color: transparent;
+            -webkit-text-stroke: 2px rgba(255, 255, 255, 0.3);
+            position: relative;
+        }
+
+        .number-20::after {
+            content: "20";
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            color: white;
+            text-shadow: 0 0 40px rgba(255, 51, 102, 0.6);
+            animation: flicker 4s infinite;
+        }
+
+        @keyframes flicker {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .message {
+            font-size: 1.2rem;
+            line-height: 1.8;
+            color: #ccc;
+            margin: 30px 0;
+        }
+
+        .qefseri-signature {
+            font-size: 1.5rem;
+            color: var(--gold);
+            font-family: serif;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            border-top: 1px solid rgba(212, 175, 55, 0.3);
+            display: inline-block;
+            padding-top: 15px;
+            margin-top: 20px;
+        }
+
+        .date-badge {
+            display: inline-block;
+            padding: 8px 20px;
+            border-radius: 20px;
+            background: rgba(255, 51, 102, 0.2);
+            color: #ff3366;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        /* Heart Animation */
+        .heart {
+            position: absolute;
+            color: rgba(255, 51, 102, 0.4);
+            pointer-events: none;
+            z-index: 5;
+            animation: rise 5s linear forwards;
+        }
+
+        @keyframes rise {
+            to { transform: translateY(-100vh) rotate(360deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="bg-canvas"></canvas>
+
+    <div id="intro-overlay" onclick="launchExperience()">
+        <button class="pulse-button">START</button>
+        <p style="margin-top: 20px; color: #888;">Tap to unlock your magic, My Special Queen</p>
+    </div>
+
+    <div id="main-stage">
+        <div class="glass-card">
+            <span class="date-badge">01.01.2026</span>
+            <h1 class="edisa-name">EDISA</h1>
+            <div class="number-20" id="age-counter">0</div>
+            <p class="message">
+                A new year, a new chapter, and the most beautiful soul turning 20.<br> 
+                May your world be as bright as your smile.
+            </p>
+            <div class="qefseri-signature">FROM QEFSERI</div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        // Setup Canvas
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 2;
+                this.speedX = Math.random() * 0.5 - 0.25;
+                this.speedY = Math.random() * 0.5 - 0.25;
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                if(this.x > canvas.width) this.x = 0;
+                if(this.x < 0) this.x = canvas.width;
+                if(this.y > canvas.height) this.y = 0;
+                if(this.y < 0) this.y = canvas.height;
+            }
+            draw() {
+                ctx.fillStyle = 'white';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function initParticles() {
+            for(let i = 0; i < 150; i++) particles.push(new Particle());
+        }
+        initParticles();
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        function createHeart() {
+            const heart = document.createElement('div');
+            heart.classList.add('heart');
+            heart.innerHTML = '❤️';
+            heart.style.left = Math.random() * 100 + 'vw';
+            heart.style.top = '100vh';
+            heart.style.fontSize = (Math.random() * 20 + 10) + 'px';
+            heart.style.duration = (Math.random() * 3 + 2) + 's';
+            document.body.appendChild(heart);
+            setTimeout(() => heart.remove(), 5000);
+        }
+
+        function launchExperience() {
+            document.getElementById('intro-overlay').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('intro-overlay').style.display = 'none';
+                const main = document.getElementById('main-stage');
+                main.style.display = 'block';
+                setTimeout(() => {
+                    main.style.opacity = '1';
+                    main.style.transform = 'translateY(0)';
+                    countTo20();
+                }, 100);
+            }, 1500);
+
+            // Explosive Celebration
+            const duration = 15 * 1000;
+            const animationEnd = Date.now() + duration;
+
+            (function frame() {
+              const timeLeft = animationEnd - Date.now();
+              if (timeLeft <= 0) return;
+              confetti({
+                particleCount: 3,
+                angle: 60,
+                spread: 55,
+                origin: { x: 0 },
+                colors: ['#ff3366', '#ffffff']
+              });
+              confetti({
+                particleCount: 3,
+                angle: 120,
+                spread: 55,
+                origin: { x: 1 },
+                colors: ['#ff3366', '#ffffff']
+              });
+              requestAnimationFrame(frame);
+            }());
+
+            setInterval(createHeart, 300);
+        }
+
+        function countTo20() {
+            const counter = document.getElementById('age-counter');
+            let count = 0;
+            const interval = setInterval(() => {
+                if(count >= 20) {
+                    clearInterval(interval);
+                    counter.innerText = "20";
+                } else {
+                    count++;
+                    counter.innerText = count;
+                }
+            }, 100);
+        }
+    </script>
+</body>
+</html>
